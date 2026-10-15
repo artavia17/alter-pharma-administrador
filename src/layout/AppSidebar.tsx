@@ -40,6 +40,7 @@ const navItems: NavItem[] = [
       { name: "Canjes por Expirar", path: "/reportes/canjes-por-expirar" },
       { name: "Reporte de Fraudes", path: "/reportes/fraudes" },
       { name: "Canjes Bloqueados", path: "/reportes/canjes-bloqueados" },
+      { name: "Integridad de Compras", path: "/reportes/integridad-compras" },
     ],
     // Inicio siempre visible para todos
   },
