@@ -33,12 +33,13 @@ const PER_PAGE_OPTIONS = [
 ];
 
 interface ExpiringRedemption {
-  id: number;
+  set_index: number;
+  redemption_ids: number[];
   pharmacy_name: string;
   patient: { id: number; full_name: string; identification_number: string; phone: string };
   product: { id: number; name: string; dose: string };
-  issue_date: string;
-  expiration_date: string;
+  set_completion_date: string;
+  canje_expires_at: string;
   days_remaining: number;
 }
 
@@ -149,8 +150,8 @@ export default function CanjesPorExpirarPage() {
         "Teléfono": r.patient.phone,
         "Producto": r.product.name,
         "Presentación": r.product.dose,
-        "Fecha Emisión": formatDate(r.issue_date),
-        "Fecha Vencimiento": formatDate(r.expiration_date),
+        "Fecha Completó Set": formatDate(r.set_completion_date),
+        "Vence Canje": formatDate(r.canje_expires_at),
         "Días Restantes": r.days_remaining,
       }));
       const worksheet = XLSX.utils.json_to_sheet(dataToExport);
@@ -261,15 +262,15 @@ export default function CanjesPorExpirarPage() {
                     <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Paciente</TableCell>
                     <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Teléfono</TableCell>
                     <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Producto</TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Fecha Emisión</TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Fecha Vencimiento</TableCell>
+                    <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Completó Set</TableCell>
+                    <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Vence Canje</TableCell>
                     <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400">Días Restantes</TableCell>
                   </TableRow>
                 </TableHeader>
 
                 <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-                  {paginatedRedemptions.map((r) => (
-                    <TableRow key={r.id}>
+                  {paginatedRedemptions.map((r, idx) => (
+                    <TableRow key={`${r.patient.id}-${r.product.id}-${r.set_index}-${idx}`}>
                       <TableCell className="px-5 py-4 text-start">
                         <span className="block font-medium text-gray-800 text-theme-sm dark:text-white/90">{r.pharmacy_name}</span>
                       </TableCell>
@@ -285,10 +286,10 @@ export default function CanjesPorExpirarPage() {
                         <span className="block text-xs text-gray-500 dark:text-gray-400">{r.product.dose}</span>
                       </TableCell>
                       <TableCell className="px-5 py-4 text-gray-500 text-theme-sm dark:text-gray-400 whitespace-nowrap">
-                        {formatDate(r.issue_date)}
+                        {formatDate(r.set_completion_date)}
                       </TableCell>
                       <TableCell className="px-5 py-4 text-gray-500 text-theme-sm dark:text-gray-400 whitespace-nowrap">
-                        {formatDate(r.expiration_date)}
+                        {formatDate(r.canje_expires_at)}
                       </TableCell>
                       <TableCell className="px-5 py-4 text-center">
                         <span className={getDaysBadgeClass(r.days_remaining)}>
