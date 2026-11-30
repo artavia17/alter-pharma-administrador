@@ -79,6 +79,12 @@ export default function RegistrarTransacciones() {
   const [loadingSubPharmacies, setLoadingSubPharmacies] = useState<boolean>(false);
   const [isRegistering, setIsRegistering] = useState<boolean>(false);
 
+  // Searchable pharmacy/sub-pharmacy dropdowns
+  const [pharmacySearch, setPharmacySearch] = useState<string>("");
+  const [showPharmacyDropdown, setShowPharmacyDropdown] = useState<boolean>(false);
+  const [subPharmacySearch, setSubPharmacySearch] = useState<string>("");
+  const [showSubPharmacyDropdown, setShowSubPharmacyDropdown] = useState<boolean>(false);
+
   // Alerts
   const [alert, setAlert] = useState<{
     show: boolean;
@@ -250,30 +256,6 @@ export default function RegistrarTransacciones() {
     }
   };
 
-  const handlePharmacyChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const pharmacyId = parseInt(e.target.value);
-    setSelectedPharmacyId(pharmacyId);
-    setSelectedSubPharmacyId(0);
-    setSubPharmacies([]);
-
-    if (pharmacyId > 0) {
-      const pharmacy = pharmacies.find((p) => p.id === pharmacyId);
-      if (pharmacy?.is_chain) {
-        setLoadingSubPharmacies(true);
-        try {
-          const response = await getSubPharmacies(pharmacyId);
-          if (response.status === 200 && Array.isArray(response.data)) {
-            setSubPharmacies(response.data);
-          }
-        } catch (error) {
-          console.error("Error loading sub-pharmacies:", error);
-        } finally {
-          setLoadingSubPharmacies(false);
-        }
-      }
-    }
-  };
-
   const handleProductChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newProductId = parseInt(e.target.value);
     setProductId(newProductId);
@@ -297,7 +279,46 @@ export default function RegistrarTransacciones() {
     setSelectedSubPharmacyId(0);
     setSubPharmacies([]);
     setDoses([]);
+    setPharmacySearch("");
+    setShowPharmacyDropdown(false);
+    setSubPharmacySearch("");
+    setShowSubPharmacyDropdown(false);
     setModalAlert({ show: false, type: "success", title: "", message: "" });
+  };
+
+  const filteredPharmacies = useMemo(() => {
+    if (!pharmacySearch.trim()) return pharmacies;
+    const term = pharmacySearch.toLowerCase();
+    return pharmacies.filter((p) => p.commercial_name.toLowerCase().includes(term));
+  }, [pharmacies, pharmacySearch]);
+
+  const filteredSubPharmacies = useMemo(() => {
+    if (!subPharmacySearch.trim()) return subPharmacies;
+    const term = subPharmacySearch.toLowerCase();
+    return subPharmacies.filter((s) => s.commercial_name.toLowerCase().includes(term));
+  }, [subPharmacies, subPharmacySearch]);
+
+  const handlePharmacySelect = async (pharmacy: PharmacyData | null) => {
+    setSelectedPharmacyId(pharmacy ? pharmacy.id : 0);
+    setPharmacySearch(pharmacy ? pharmacy.commercial_name : "");
+    setShowPharmacyDropdown(false);
+    setSelectedSubPharmacyId(0);
+    setSubPharmacySearch("");
+    setSubPharmacies([]);
+
+    if (pharmacy?.is_chain) {
+      setLoadingSubPharmacies(true);
+      try {
+        const response = await getSubPharmacies(pharmacy.id);
+        if (response.status === 200 && Array.isArray(response.data)) {
+          setSubPharmacies(response.data);
+        }
+      } catch (error) {
+        console.error("Error loading sub-pharmacies:", error);
+      } finally {
+        setLoadingSubPharmacies(false);
+      }
+    }
   };
 
   const handleRegisterTransaction = async (e: React.FormEvent) => {
@@ -889,43 +910,115 @@ export default function RegistrarTransacciones() {
                   </div>
                 </div>
 
-                {/* Pharmacy Selector */}
+                {/* Pharmacy Selector — searchable */}
                 <div className="col-span-2">
                   <Label>Farmacia asociada</Label>
-                  <select
-                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                    value={selectedPharmacyId}
-                    onChange={handlePharmacyChange}
-                  >
-                    <option value={0}>Sin farmacia asociada</option>
-                    {pharmacies.map((pharmacy) => (
-                      <option key={pharmacy.id} value={pharmacy.id}>
-                        {pharmacy.commercial_name}
-                        {pharmacy.is_chain ? " (cadena)" : ""}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                      placeholder="Buscar farmacia..."
+                      value={pharmacySearch}
+                      onChange={(e) => {
+                        setPharmacySearch(e.target.value);
+                        setShowPharmacyDropdown(true);
+                        if (!e.target.value) handlePharmacySelect(null);
+                      }}
+                      onFocus={() => setShowPharmacyDropdown(true)}
+                      onBlur={() => setTimeout(() => setShowPharmacyDropdown(false), 150)}
+                      autoComplete="off"
+                    />
+                    {selectedPharmacyId > 0 && (
+                      <button
+                        type="button"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        onClick={() => handlePharmacySelect(null)}
+                      >
+                        ✕
+                      </button>
+                    )}
+                    {showPharmacyDropdown && (
+                      <div className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                        <button
+                          type="button"
+                          className="w-full px-4 py-2.5 text-left text-sm text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800"
+                          onMouseDown={() => handlePharmacySelect(null)}
+                        >
+                          Sin farmacia asociada
+                        </button>
+                        {filteredPharmacies.map((pharmacy) => (
+                          <button
+                            key={pharmacy.id}
+                            type="button"
+                            className={`w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800 ${selectedPharmacyId === pharmacy.id ? "bg-brand-50 font-medium text-brand-700 dark:bg-brand-900/20 dark:text-brand-400" : "text-gray-700 dark:text-gray-300"}`}
+                            onMouseDown={() => handlePharmacySelect(pharmacy)}
+                          >
+                            {pharmacy.commercial_name}
+                            {pharmacy.is_chain && <span className="ml-1 text-xs text-gray-400">(cadena)</span>}
+                          </button>
+                        ))}
+                        {filteredPharmacies.length === 0 && (
+                          <p className="px-4 py-2.5 text-sm text-gray-400">Sin coincidencias</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Sub-pharmacy selector — only shown when the pharmacy is a chain */}
                 {selectedPharmacyId > 0 && pharmacies.find((p) => p.id === selectedPharmacyId)?.is_chain && (
                   <div className="col-span-2">
                     <Label>Sucursal</Label>
-                    <select
-                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                      value={selectedSubPharmacyId}
-                      onChange={(e) => setSelectedSubPharmacyId(parseInt(e.target.value))}
-                      disabled={loadingSubPharmacies}
-                    >
-                      <option value={0}>
-                        {loadingSubPharmacies ? "Cargando sucursales..." : "Farmacia principal (sin sucursal)"}
-                      </option>
-                      {subPharmacies.map((sub) => (
-                        <option key={sub.id} value={sub.id}>
-                          {sub.commercial_name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 disabled:opacity-60"
+                        placeholder={loadingSubPharmacies ? "Cargando sucursales..." : "Buscar sucursal..."}
+                        value={subPharmacySearch}
+                        onChange={(e) => {
+                          setSubPharmacySearch(e.target.value);
+                          setShowSubPharmacyDropdown(true);
+                          if (!e.target.value) { setSelectedSubPharmacyId(0); }
+                        }}
+                        onFocus={() => setShowSubPharmacyDropdown(true)}
+                        onBlur={() => setTimeout(() => setShowSubPharmacyDropdown(false), 150)}
+                        disabled={loadingSubPharmacies}
+                        autoComplete="off"
+                      />
+                      {selectedSubPharmacyId > 0 && (
+                        <button
+                          type="button"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                          onClick={() => { setSelectedSubPharmacyId(0); setSubPharmacySearch(""); }}
+                        >
+                          ✕
+                        </button>
+                      )}
+                      {showSubPharmacyDropdown && !loadingSubPharmacies && (
+                        <div className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                          <button
+                            type="button"
+                            className="w-full px-4 py-2.5 text-left text-sm text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800"
+                            onMouseDown={() => { setSelectedSubPharmacyId(0); setSubPharmacySearch(""); setShowSubPharmacyDropdown(false); }}
+                          >
+                            Farmacia principal (sin sucursal)
+                          </button>
+                          {filteredSubPharmacies.map((sub) => (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              className={`w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800 ${selectedSubPharmacyId === sub.id ? "bg-brand-50 font-medium text-brand-700 dark:bg-brand-900/20 dark:text-brand-400" : "text-gray-700 dark:text-gray-300"}`}
+                              onMouseDown={() => { setSelectedSubPharmacyId(sub.id); setSubPharmacySearch(sub.commercial_name); setShowSubPharmacyDropdown(false); }}
+                            >
+                              {sub.commercial_name}
+                            </button>
+                          ))}
+                          {filteredSubPharmacies.length === 0 && (
+                            <p className="px-4 py-2.5 text-sm text-gray-400">Sin coincidencias</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
