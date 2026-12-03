@@ -41,6 +41,7 @@ const navItems: NavItem[] = [
       { name: "Reporte de Fraudes", path: "/reportes/fraudes" },
       { name: "Canjes Bloqueados", path: "/reportes/canjes-bloqueados" },
       { name: "Integridad de Compras", path: "/reportes/integridad-compras" },
+      { name: "Reversados en Restock", path: "/reportes/canjes-reversados-restock" },
     ],
     // Inicio siempre visible para todos
   },

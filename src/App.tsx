@@ -48,6 +48,7 @@ import CanjesPorExpirarPage from "./pages/ProtectedPages/Reportes/CanjesPorExpir
 import ReporteFraudesPage from "./pages/ProtectedPages/Reportes/ReporteFraudes";
 import CanjesBloqueadosPage from "./pages/ProtectedPages/Reportes/CanjesBloqueados";
 import IntegridadComprasPage from "./pages/ProtectedPages/Reportes/IntegridadCompras";
+import CanjesReversadosEnRestockPage from "./pages/ProtectedPages/Reportes/CanjesReversadosEnRestock";
 import SolicitudesEvidenciaPage from "./pages/ProtectedPages/Farmacias/SolicitudesEvidencia";
 import DistribuidoresPage from "./pages/ProtectedPages/Distribuidores/Distribuidores";
 import BonosPage from "./pages/ProtectedPages/Bonos/Bonos";
@@ -80,6 +81,7 @@ export default function App() {
               <Route path="/reportes/fraudes" element={<ReporteFraudesPage />} />
               <Route path="/reportes/canjes-bloqueados" element={<CanjesBloqueadosPage />} />
               <Route path="/reportes/integridad-compras" element={<IntegridadComprasPage />} />
+              <Route path="/reportes/canjes-reversados-restock" element={<CanjesReversadosEnRestockPage />} />
               <Route path="/farmacias/solicitudes-evidencia" element={<SolicitudesEvidenciaPage />} />
 
               {/* Account */}

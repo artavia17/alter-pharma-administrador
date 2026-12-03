@@ -96,4 +96,17 @@ const getFraudReport = async (params?: {
   return response.data;
 };
 
-export { getPurchaseReport, getPharmacySalesReport, getProductSalesReport, getExpiringRedemptionsReport, getFraudReport };
+// Get Reversed-in-Restock Report
+const getReversedInRestockReport = async (params?: { month?: string; pharmacy_id?: number }) => {
+  const queryParams = new URLSearchParams();
+  if (params?.month) queryParams.append('month', params.month);
+  if (params?.pharmacy_id) queryParams.append('pharmacy_id', params.pharmacy_id.toString());
+  const queryString = queryParams.toString();
+  const url = queryString
+    ? `/administrator/reports/redemptions/reversed-in-restock?${queryString}`
+    : '/administrator/reports/redemptions/reversed-in-restock';
+  const response = await api.get(url);
+  return response.data;
+};
+
+export { getPurchaseReport, getPharmacySalesReport, getProductSalesReport, getExpiringRedemptionsReport, getFraudReport, getReversedInRestockReport };
